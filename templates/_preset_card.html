@@ -1,0 +1,15 @@
+{# One appliance in the picker. Clicking it reloads the page with ?pick=<name>. #}
+<a class="preset{% if preset.name == picked %} is-picked{% endif %}"
+   href="{{ url_for('new_appliance', pick=preset.name, q=query or none) }}#details"
+   data-preset
+   data-search="{{ (preset.name ~ ' ' ~ preset.category ~ ' ' ~ preset.note|default('') ~ ' ' ~ preset.keywords|default(''))|lower }}">
+  <span class="preset-top">
+    <span class="preset-name">{{ preset.name }}</span>
+    {% if preset.common %}<span class="badge">Common</span>{% endif %}
+  </span>
+  <span class="preset-meta">{{ preset.watts }} W · {{ preset.hours_per_day }} h/day</span>
+  <span class="preset-cat">
+    <span class="cat-dot" style="background: {{ category_color(preset.category) }}"></span>
+    {{ preset.category }}
+  </span>
+</a>

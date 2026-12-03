@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% block title %}Tariff{% endblock %}
+
+{% block content %}
+<section class="page-head">
+  <div>
+    <p class="eyebrow">KSEB LT-1A · domestic · single phase</p>
+    <h1>Tariff settings</h1>
+    <p class="page-sub">The slab rates come from the KSERC order. The extra charges below change from bill to bill.</p>
+  </div>
+</section>
+
+<div class="form-layout">
+  <form class="panel form" method="post" action="{{ url_for('tariff') }}" novalidate>
+    <h2>Extra charges on your bill</h2>
+    <p class="hint form-intro">
+      These are printed on a real KSEB bill. Your own bill is the best place to copy them from.
+    </p>
+
+    <div class="field-grid">
+      <label class="field">
+        <span class="field-label">Fuel surcharge (₹ per unit)</span>
+        <input type="number" name="fuel_surcharge_per_unit" min="0" max="5" step="0.01" required
+               value="{{ settings.get('fuel_surcharge_per_unit', 0.10) }}" />
+        <span class="hint">KSEB adjusts this every month.</span>
+      </label>
+
+      <label class="field">
+        <span class="field-label">Electricity duty (%)</span>
+        <input type="number" name="duty_percent" min="0" max="30" step="0.1" required
+               value="{{ settings.get('duty_percent', 10) }}" />
+        <span class="hint">Charged on the energy charge.</span>
+      </label>
+    </div>
+
+    <div class="field-grid">
+      <label class="field">
+        <span class="field-label">Meter rent (₹ per month)</span>
+        <input type="number" name="meter_rent" min="0" max="500" step="0.5" required
+               value="{{ settings.get('meter_rent', 6) }}" />
+        <span class="hint">₹6 for a single-phase meter.</span>
+      </label>
+
+      <label class="field">
+        <span class="field-label">Days in a billing month</span>
+        <input type="number" name="days_per_month" min="1" max="31" step="1" required
+               value="{{ settings.get('days_per_month', 30) }}" />
+        <span class="hint">KSEB reads the meter roughly every 30 days.</span>
+      </label>
+    </div>
+
+    <div class="form-foot">
+      <a class="btn btn-ghost" href="{{ url_for('dashboard') }}">Cancel</a>
+      <button class="btn btn-primary" type="submit">Save settings</button>
+    </div>
+  </form>
+
+  <aside class="column">
+    <section class="panel">
+      <header class="panel-head">
+        <div>
+          <h2>Telescopic slabs</h2>
+          <p class="panel-sub">Up to 250 units, each slab charged on its own units</p>
+        </div>
+      </header>
+      <div class="table-wrap">
+        <table class="data-table compact-table">
+          <thead>
+            <tr><th>Units</th><th class="num">₹ / unit</th><th class="num">Fixed charge</th></tr>
+          </thead>
+          <tbody>
+            {% for row in telescopic %}
+            <tr>
+              <td>{{ row.label }}</td>
+              <td class="num">{{ row.rate|money }}</td>
+              <td class="num">{{ row.fixed|money }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <p class="footnote">
+        At 200 units the energy charge is 50 × ₹3.35 + 50 × ₹4.25 + 50 × ₹5.35 + 50 × ₹7.20 = ₹1,007.50.
+      </p>
+    </section>
+
+    <section class="panel">
+      <header class="panel-head">
+        <div>
+          <h2>Above 250 units</h2>
+          <p class="panel-sub">One rate applied to every unit used</p>
+        </div>
+      </header>
+      <div class="table-wrap">
+        <table class="data-table compact-table">
+          <thead>
+            <tr><th>Units</th><th class="num">₹ / unit</th><th class="num">Fixed charge</th></tr>
+          </thead>
+          <tbody>
+            {% for row in flat %}
+            <tr>
+              <td>{{ row.label }}</td>
+              <td class="num">{{ row.rate|money }}</td>
+              <td class="num">{{ row.fixed|money }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <p class="footnote">
+        This is why the bill jumps at 250 units: the first 250 units stop being cheap.
+      </p>
+    </section>
+  </aside>
+</div>
+{% endblock %}

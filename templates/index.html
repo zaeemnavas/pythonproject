@@ -1,0 +1,207 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+{% set s = overview.summary %}
+
+<section class="page-head">
+  <div>
+    <p class="eyebrow">KSEB domestic · single phase</p>
+    <h1>This month at a glance</h1>
+    <p class="page-sub">
+      {{ s.appliance_count }} appliance{{ '' if s.appliance_count == 1 else 's' }} ·
+      {{ overview.settings.days_per_month }}-day billing month ·
+      {{ s.units_month|units }} units (kWh)
+    </p>
+  </div>
+  <a class="btn btn-primary" href="{{ url_for('new_appliance') }}">
+    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14" /></svg>
+    Add appliance
+  </a>
+</section>
+
+{% if s.appliance_count == 0 %}
+  <section class="empty big">
+    <div class="empty-icon">⚡</div>
+    <h2>No appliances yet</h2>
+    <p>Add the things you run at home — the fridge, the fans, the AC — and this page will show what each one costs you every month.</p>
+    <div class="empty-actions">
+      <a class="btn btn-primary" href="{{ url_for('new_appliance') }}">Add your first appliance</a>
+      <form method="post" action="{{ url_for('load_sample') }}">
+        <button class="btn btn-ghost" type="submit">Load a sample household</button>
+      </form>
+    </div>
+  </section>
+{% else %}
+
+<section class="kpis">
+  <article class="kpi">
+    <p class="kpi-label">Units this month</p>
+    <p class="kpi-value">{{ s.units_month|units }}<span class="kpi-unit"> units</span></p>
+    <p class="kpi-note">{{ s.units_day|units }} a day · {{ s.units_year|units }} a year</p>
+  </article>
+
+  <article class="kpi">
+    <p class="kpi-label">Electricity bill</p>
+    <p class="kpi-value">{{ s.bill_month|money }}</p>
+    <p class="kpi-note">{{ s.bill_energy|money }} energy + {{ s.bill_other|money }} fixed, duty &amp; fuel</p>
+  </article>
+
+  <article class="kpi">
+    <p class="kpi-label">Cost per day</p>
+    <p class="kpi-value">{{ s.cost_day|money }}</p>
+    <p class="kpi-note">about {{ s.cost_year|money }} across a year</p>
+  </article>
+
+  <article class="kpi">
+    <p class="kpi-label">Biggest consumer</p>
+    <p class="kpi-value is-text">{{ s.biggest.name }}</p>
+    <p class="kpi-note">{{ s.biggest.share|percent }} of the bill · {{ s.biggest.cost_month|money }} a month</p>
+  </article>
+
+  <article class="kpi">
+    <p class="kpi-label">Saving potential</p>
+    <p class="kpi-value">{{ s.saved_money|money }}</p>
+    <p class="kpi-note">{{ s.saved_units|units }} units · {{ overview.suggestions|length }} suggestion{{ '' if overview.suggestions|length == 1 else 's' }}</p>
+  </article>
+</section>
+
+{% if overview.alert %}
+<section class="alert">
+  <div class="alert-icon" aria-hidden="true">!</div>
+  <div>
+    <strong>You are {{ overview.alert.units_to_go|units }} units below the {{ overview.alert.limit }}-unit limit.</strong>
+    <p>
+      Up to {{ overview.alert.limit }} units KSEB charges each slab separately. Cross that line and the
+      <em>whole</em> bill moves to one rate: at {{ overview.alert.limit + 1 }} units it would be
+      {{ overview.alert.bill_after|money }}, which is {{ overview.alert.extra_cost|money }} more.
+      Watch the AC and the water heater for the rest of the month.
+    </p>
+  </div>
+</section>
+{% endif %}
+
+<div class="layout">
+  <div class="column">
+    <section class="panel">
+      <header class="panel-head">
+        <div>
+          <h2>Appliances, biggest first</h2>
+          <p class="panel-sub">Ranked by units used in a month</p>
+        </div>
+        <a class="panel-link" href="{{ url_for('appliances') }}">Manage all →</a>
+      </header>
+
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th class="num">#</th>
+              <th>Appliance</th>
+              <th class="num">Units / month</th>
+              <th class="num">Cost / month</th>
+              <th class="share-col">Share of bill</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in overview.appliances[:6] %}
+            <tr>
+              <td class="num rank-cell {{ 'is-top' if row.rank == 1 }}">{{ row.rank }}</td>
+              <td>
+                <span class="cat-dot" style="background: {{ category_color(row.category) }}"></span>
+                {{ row.name }}
+                {% if row.quantity > 1 %}<span class="pill">×{{ row.quantity }}</span>{% endif %}
+                <span class="row-sub">{{ row.watts|units }} W × {{ row.hours_per_day|units }} h</span>
+              </td>
+              <td class="num">{{ row.units_month|units }}</td>
+              <td class="num">{{ row.cost_month|money }}</td>
+              <td class="share-col">
+                <div class="mini-bar"><span style="width: {{ row.share }}%; background: {{ category_color(row.category) }}"></span></div>
+                <span class="share-text">{{ row.share|percent }}</span>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      {% if overview.appliances|length > 6 %}
+      <p class="table-foot">
+        Showing the top 6 of {{ overview.appliances|length }}.
+        <a href="{{ url_for('appliances') }}">See the full list</a>.
+      </p>
+      {% endif %}
+    </section>
+
+    <section class="panel">
+      <header class="panel-head">
+        <div>
+          <h2>Where you can save</h2>
+          <p class="panel-sub">The three biggest savings, in rupees per month</p>
+        </div>
+        <a class="panel-link" href="{{ url_for('report') }}">Full report →</a>
+      </header>
+
+      {% if overview.suggestions %}
+        <div class="tips">
+          {% for tip in overview.suggestions[:3] %}
+          <article class="tip">
+            <div class="tip-head">
+              <span class="tag">{{ tip.tag }}</span>
+              <span class="tip-saving">{{ tip.saved_money|money }}<span>/mo</span></span>
+            </div>
+            <h3>{{ tip.title }}</h3>
+            <p class="tip-appliance">{{ tip.appliance }}</p>
+            <p class="tip-text">{{ tip.text }}</p>
+          </article>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="muted">Nothing obvious to cut right now. Add more appliances to get advice.</p>
+      {% endif %}
+    </section>
+  </div>
+
+  <aside class="column">
+    <section class="panel">
+      <header class="panel-head">
+        <div>
+          <h2>By category</h2>
+          <p class="panel-sub">Units per month</p>
+        </div>
+      </header>
+
+      <div class="bars">
+        {% for item in overview.categories %}
+        <div class="bar-row">
+          <div class="bar-top">
+            <span class="bar-name"><span class="cat-dot" style="background: {{ category_color(item.category) }}"></span>{{ item.category }}</span>
+            <span class="bar-value">{{ item.units_month|units }} u · {{ item.cost_month|money }}</span>
+          </div>
+          <div class="bar"><span style="width: {{ item.share }}%; background: {{ category_color(item.category) }}"></span></div>
+        </div>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="panel">
+      <header class="panel-head">
+        <div>
+          <h2>Your tariff</h2>
+          <p class="panel-sub">Used for every figure on this site</p>
+        </div>
+        <a class="panel-link" href="{{ url_for('tariff') }}">Edit →</a>
+      </header>
+
+      <dl class="facts">
+        <div class="fact"><dt>Average per unit</dt><dd>{{ s.average_rate|money }}</dd></div>
+        <div class="fact"><dt>Billing days</dt><dd>{{ overview.settings.days_per_month }}</dd></div>
+        <div class="fact"><dt>Fuel surcharge</dt><dd>{{ overview.settings.fuel_surcharge_per_unit|money }} / unit</dd></div>
+        <div class="fact"><dt>Electricity duty</dt><dd>{{ overview.settings.duty_percent|percent }}</dd></div>
+        <div class="fact"><dt>Meter rent</dt><dd>{{ overview.settings.meter_rent|money }}</dd></div>
+      </dl>
+    </section>
+  </aside>
+</div>
+{% endif %}
+{% endblock %}

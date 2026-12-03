@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit appliance' if mode == 'edit' else 'Add appliance' }}{% endblock %}
+
+{% block content %}
+{% set a = appliance or {} %}
+
+<section class="page-head">
+  <div>
+    <p class="eyebrow">{{ 'Update the numbers' if mode == 'edit' else 'New appliance' }}</p>
+    <h1>{{ 'Edit appliance' if mode == 'edit' else 'Add an appliance' }}</h1>
+    <p class="page-sub">Power rating and the hours it actually runs are the only two numbers that matter.</p>
+  </div>
+  <a class="btn btn-ghost" href="{{ url_for('appliances') }}">← Back to list</a>
+</section>
+
+{% if mode == 'add' %}
+<section class="panel picker">
+  <header class="panel-head">
+    <div>
+      <h2>1. Choose an appliance</h2>
+      <p class="panel-sub">Common appliances come first. Pick one to fill the form, then change any number.</p>
+    </div>
+    <span class="chip" id="presetCount">{{ result_count }} of {{ preset_count }}</span>
+  </header>
+
+  <form class="search" method="get" action="{{ url_for('new_appliance') }}" role="search">
+    <svg class="search-icon" viewBox="0 0 24 24" width="16" height="16" fill="none"
+         stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+      <circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" />
+    </svg>
+    <input type="search" name="q" id="presetSearch" value="{{ query }}"
+           placeholder="Search: fan, AC, fridge, geyser, TV…" autocomplete="off"
+           aria-label="Search appliances" />
+    <button class="btn btn-ghost btn-sm" type="submit">Search</button>
+    {% if query %}
+      <a class="btn btn-ghost btn-sm" href="{{ url_for('new_appliance') }}">Clear</a>
+    {% endif %}
+  </form>
+
+  {% if common %}
+  <section class="preset-section" data-preset-section>
+    <p class="mini-heading">Common appliances</p>
+    <div class="preset-grid">
+      {% for preset in common %}
+        {% include "_preset_card.html" %}
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  {% if others %}
+  <section class="preset-section" data-preset-section>
+    <p class="mini-heading">More appliances</p>
+    <div class="preset-grid">
+      {% for preset in others %}
+        {% include "_preset_card.html" %}
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  <p class="no-results" id="presetEmpty" {% if result_count %}hidden{% endif %}>
+    No appliance matches that search. You can still type the details in the form below.
+  </p>
+</section>
+{% endif %}
+
+<div class="form-layout">
+  <form class="panel form" id="details" method="post" novalidate
+        action="{% if mode == 'edit' %}{{ url_for('edit_appliance', appliance_id=a.get('id')) }}{% else %}{{ url_for('new_appliance') }}{% endif %}">
+
+    <div class="form-head">
+      <h2>{{ 'The numbers' if mode == 'edit' else '2. Adjust the numbers' }}</h2>
+      <p class="panel-sub">Everything here is editable — this is where you type the real power rating.</p>
+    </div>
+
+    {% if mode == 'add' and a.get('name') %}
+      <p class="picked-note">
+        Filled in from <strong>{{ a.get('name') }}</strong>. Change any number, then add it.
+      </p>
+    {% endif %}
+
+    <div class="field-grid">
+      <label class="field">
+        <span class="field-label">Name</span>
+        <input type="text" name="name" maxlength="60" required
+               placeholder="e.g. Bedroom AC"
+               value="{{ a.get('name', '') }}" />
+      </label>
+
+      <label class="field">
+        <span class="field-label">Category</span>
+        <select name="category">
+          {% for category in ['Kitchen', 'Cooling', 'Water Heating', 'Laundry', 'Lighting', 'Entertainment', 'Other'] %}
+          <option value="{{ category }}" {% if a.get('category') == category %}selected{% endif %}>{{ category }}</option>
+          {% endfor %}
+        </select>
+      </label>
+    </div>
+
+    <div class="field-grid">
+      <label class="field">
+        <span class="field-label">Power rating (watts)</span>
+        <input type="number" name="watts" min="1" max="20000" step="1" required
+               value="{{ a.get('watts', '') }}" placeholder="1500" />
+        <span class="hint">Printed on the appliance or its label.</span>
+      </label>
+
+      <label class="field">
+        <span class="field-label">Hours used per day</span>
+        <input type="number" name="hours_per_day" min="0" max="24" step="0.1" required
+               value="{{ a.get('hours_per_day', '') }}" placeholder="4" />
+        <span class="hint">A fridge's compressor runs about 5 hours a day, not 24.</span>
+      </label>
+    </div>
+
+    <label class="field narrow">
+      <span class="field-label">How many of them?</span>
+      <input type="number" name="quantity" min="1" max="99" step="1" required
+             value="{{ a.get('quantity', 1) }}" />
+      <span class="hint">Six identical bulbs? Enter 6 here instead of adding six rows.</span>
+    </label>
+
+    <div class="form-foot">
+      <a class="btn btn-ghost" href="{{ url_for('appliances') }}">Cancel</a>
+      <button class="btn btn-primary" type="submit">
+        {{ 'Save changes' if mode == 'edit' else 'Add appliance' }}
+      </button>
+    </div>
+  </form>
+
+  <aside class="panel info-panel">
+    <h2>How it is calculated</h2>
+    <p class="formula">units per day = watts × hours × quantity ÷ 1000</p>
+    <p class="formula">units per month = units per day × billing days</p>
+    <p class="muted">
+      One unit is one kilowatt-hour. A 1,500 W AC running for 4 hours uses
+      1,500 × 4 ÷ 1000 = 6 units a day, which is about 180 units a month.
+    </p>
+  </aside>
+</div>
+{% endblock %}

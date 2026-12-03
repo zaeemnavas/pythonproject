@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block title %}Appliances{% endblock %}
+
+{% block content %}
+<section class="page-head">
+  <div>
+    <p class="eyebrow">Your home</p>
+    <h1>Appliances</h1>
+    <p class="page-sub">
+      {{ overview.appliances|length }} appliance{{ '' if overview.appliances|length == 1 else 's' }} ·
+      {{ overview.summary.connected_watts|units }} W connected in total
+    </p>
+  </div>
+  <a class="btn btn-primary" href="{{ url_for('new_appliance') }}">
+    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14" /></svg>
+    Add appliance
+  </a>
+</section>
+
+<section class="panel">
+  {% if overview.appliances %}
+    <div class="table-wrap">
+      <table class="data-table wide">
+        <thead>
+          <tr>
+            <th class="num">#</th>
+            <th>Appliance</th>
+            <th>Category</th>
+            <th class="num">Power</th>
+            <th class="num">Hours / day</th>
+            <th class="num">Qty</th>
+            <th class="num">Units / month</th>
+            <th class="num">Cost / month</th>
+            <th class="actions-col">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in overview.appliances %}
+          <tr>
+            <td class="num rank-cell {{ 'is-top' if row.rank == 1 }}">{{ row.rank }}</td>
+            <td>
+              <span class="cat-dot" style="background: {{ category_color(row.category) }}"></span>
+              {{ row.name }}
+            </td>
+            <td class="muted">{{ row.category }}</td>
+            <td class="num">{{ row.watts|units }} W</td>
+            <td class="num">{{ row.hours_per_day|units }}</td>
+            <td class="num">{{ row.quantity }}</td>
+            <td class="num">{{ row.units_month|units }}</td>
+            <td class="num">{{ row.cost_month|money }}</td>
+            <td class="actions-col">
+              <a class="link" href="{{ url_for('edit_appliance', appliance_id=row.id) }}">Edit</a>
+              <form method="post" action="{{ url_for('delete_appliance', appliance_id=row.id) }}"
+                    class="inline-form" data-confirm="Delete {{ row.name }} from the list?">
+                <button class="link link-danger" type="submit">Delete</button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+        <tfoot>
+          <tr>
+            <td colspan="6">Total for the whole house</td>
+            <td class="num">{{ overview.summary.units_month|units }}</td>
+            <td class="num">{{ overview.summary.bill_month|money }}</td>
+            <td></td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+    <p class="scroll-hint">Swipe the table sideways to see every column.</p>
+  {% else %}
+    <div class="empty">
+      <div class="empty-icon">⚡</div>
+      <h2>Nothing added yet</h2>
+      <p>Start with the big ones: the fridge, the fans, the AC, the water heater. Everything else can follow.</p>
+      <div class="empty-actions">
+        <a class="btn btn-primary" href="{{ url_for('new_appliance') }}">Add an appliance</a>
+        <form method="post" action="{{ url_for('load_sample') }}">
+          <button class="btn btn-ghost" type="submit">Load a sample household</button>
+        </form>
+      </div>
+    </div>
+  {% endif %}
+</section>
+
+{% if overview.appliances %}
+<section class="panel plain">
+  <div class="row-between">
+    <p class="muted">
+      Hours mean the time the appliance actually draws power. A fridge is plugged in
+      all day but its compressor only runs for about five hours.
+    </p>
+    <div class="inline-actions">
+      <form method="post" action="{{ url_for('load_sample') }}"
+            data-confirm="Replace your list with a sample Kerala household?">
+        <button class="btn btn-ghost btn-sm" type="submit">Load sample</button>
+      </form>
+      <form method="post" action="{{ url_for('clear_appliances') }}"
+            data-confirm="Remove every appliance? This cannot be undone.">
+        <button class="btn btn-ghost btn-sm is-danger" type="submit">Clear all</button>
+      </form>
+    </div>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

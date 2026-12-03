@@ -1,0 +1,216 @@
+{% extends "base.html" %}
+{% block title %}Bill report{% endblock %}
+
+{% block content %}
+{% set s = overview.summary %}
+{% set b = overview.bill %}
+
+<section class="page-head">
+  <div>
+    <p class="eyebrow">KSEB LT-1A · single phase</p>
+    <h1>Bill report</h1>
+    <p class="page-sub">{{ s.units_month|units }} units · {{ overview.settings.days_per_month }}-day month · {{ s.bill_month|money }}</p>
+  </div>
+  <button class="btn btn-ghost no-print" type="button" id="printBtn">Print / save as PDF</button>
+</section>
+
+{% if s.appliance_count == 0 %}
+  <section class="empty big">
+    <div class="empty-icon">⚡</div>
+    <h2>Nothing to report yet</h2>
+    <p>Add your appliances first and this page will build the bill line by line.</p>
+    <div class="empty-actions">
+      <a class="btn btn-primary" href="{{ url_for('new_appliance') }}">Add an appliance</a>
+    </div>
+  </section>
+{% else %}
+
+<div class="layout">
+  <div class="column">
+    <section class="panel">
+      <header class="panel-head">
+        <div>
+          <h2>How the bill is built</h2>
+          <p class="panel-sub">
+            {% if b.mode == 'telescopic' %}
+              Every slab up to 250 units is charged at its own rate.
+            {% else %}
+              Above 250 units KSEB charges one rate on every unit, including the first 50.
+            {% endif %}
+          </p>
+        </div>
+      </header>
+
+      <div class="table-wrap">
+        <table class="data-table bill-table">
+          <thead>
+            <tr>
+              <th>Item</th>
+              <th class="num">Units</th>
+              <th class="num">Rate</th>
+              <th class="num">Amount</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for slab in b.slab_rows %}
+            <tr>
+              <td>{{ 'Energy charge' if loop.first else '' }}
+                <span class="row-sub">{{ slab.label }} units</span>
+              </td>
+              <td class="num">{{ slab.units|units }}</td>
+              <td class="num">{{ slab.rate|money }}</td>
+              <td class="num">{{ slab.amount|money }}</td>
+            </tr>
+            {% endfor %}
+            <tr>
+              <td>Fixed charge<span class="row-sub">for the {{ b.units|units }}-unit slab</span></td>
+              <td class="num">—</td>
+              <td class="num">—</td>
+              <td class="num">{{ b.fixed|money }}</td>
+            </tr>
+            <tr>
+              <td>Electricity duty<span class="row-sub">{{ b.duty_percent|percent }} of the energy charge</span></td>
+              <td class="num">—</td>
+              <td class="num">—</td>
+              <td class="num">{{ b.duty|money }}</td>
+            </tr>
+            <tr>
+              <td>Fuel surcharge<span class="row-sub">changes every month</span></td>
+              <td class="num">{{ b.units|units }}</td>
+              <td class="num">{{ overview.settings.fuel_surcharge_per_unit|money }}</td>
+              <td class="num">{{ b.fuel_surcharge|money }}</td>
+            </tr>
+            <tr>
+              <td>Meter rent</td>
+              <td class="num">—</td>
+              <td class="num">—</td>
+              <td class="num">{{ b.meter_rent|money }}</td>
+            </tr>
+          </tbody>
+          <tfoot>
+            <tr class="total-row">
+              <td>Total payable</td>
+              <td class="num">{{ b.units|units }}</td>
+              <td class="num">{{ b.average_rate|money }}</td>
+              <td class="num">{{ b.total|money }}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+
+      <p class="footnote">
+        Average cost per unit including all charges: <strong>{{ b.average_rate|money }}</strong>.
+        This is the rate used to work out what each appliance costs below.
+      </p>
+    </section>
+
+    <section class="panel">
+      <header class="panel-head">
+        <div>
+          <h2>What each appliance costs</h2>
+          <p class="panel-sub">Monthly units and the share of the bill they cause</p>
+        </div>
+      </header>
+
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th class="num">#</th>
+              <th>Appliance</th>
+              <th class="num">Units / month</th>
+              <th class="num">Cost / month</th>
+              <th class="share-col">Share</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in overview.appliances %}
+            <tr>
+              <td class="num rank-cell {{ 'is-top' if row.rank == 1 }}">{{ row.rank }}</td>
+              <td>
+                <span class="cat-dot" style="background: {{ category_color(row.category) }}"></span>
+                {{ row.name }}
+                <span class="row-sub">{{ row.watts|units }} W × {{ row.hours_per_day|units }} h × {{ row.quantity }}</span>
+              </td>
+              <td class="num">{{ row.units_month|units }}</td>
+              <td class="num">{{ row.cost_month|money }}</td>
+              <td class="share-col"><span class="share-text">{{ row.share|percent }}</span></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+          <tfoot>
+            <tr>
+              <td colspan="2">Total</td>
+              <td class="num">{{ s.units_month|units }}</td>
+              <td class="num">{{ s.bill_month|money }}</td>
+              <td class="share-col">100%</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <aside class="column">
+    <section class="panel">
+      <header class="panel-head">
+        <div>
+          <h2>Ways to save</h2>
+          <p class="panel-sub">Estimated, biggest saving first</p>
+        </div>
+      </header>
+
+      {% if overview.suggestions %}
+        <div class="tips">
+          {% for tip in overview.suggestions %}
+          <article class="tip">
+            <div class="tip-head">
+              <span class="tag">{{ tip.tag }}</span>
+              <span class="tip-saving">{{ tip.saved_money|money }}<span>/mo</span></span>
+            </div>
+            <h3>{{ tip.title }}</h3>
+            <p class="tip-appliance">{{ tip.appliance }}</p>
+            <p class="tip-text">{{ tip.text }}</p>
+            <p class="tip-foot">≈ {{ tip.saved_units|units }} units saved each month</p>
+          </article>
+          {% endfor %}
+        </div>
+
+        <div class="saving-total">
+          <span>If you did all of this</span>
+          <strong>{{ s.saved_money|money }} a month</strong>
+          <span class="muted">{{ s.saved_units|units }} units · {{ (s.saved_money * 12)|money }} a year</span>
+        </div>
+      {% else %}
+        <p class="muted">Nothing obvious to cut right now.</p>
+      {% endif %}
+    </section>
+
+    <section class="panel">
+      <header class="panel-head">
+        <div>
+          <h2>KSEB slab rates</h2>
+          <p class="panel-sub">In force 1 April 2025 – 31 March 2027</p>
+        </div>
+      </header>
+
+      <p class="mini-heading">Up to 250 units — each slab charged separately</p>
+      <dl class="facts compact">
+        {% for row in telescopic %}
+        <div class="fact"><dt>{{ row.label }} units</dt><dd>{{ row.rate|money }} / unit</dd></div>
+        {% endfor %}
+      </dl>
+
+      <p class="mini-heading">Above 250 units — one rate on every unit</p>
+      <dl class="facts compact">
+        {% for row in flat %}
+        <div class="fact"><dt>{{ row.label }} units</dt><dd>{{ row.rate|money }} / unit</dd></div>
+        {% endfor %}
+      </dl>
+
+      <p class="footnote">Fixed charge {{ telescopic[0].fixed|money }} at the lowest slab, up to {{ flat[-1].fixed|money }} above 500 units.</p>
+    </section>
+  </aside>
+</div>
+{% endif %}
+{% endblock %}

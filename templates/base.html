@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{% block title %}WattWise{% endblock %} · Kerala household electricity</title>
+  <meta name="description" content="Work out what each appliance in your Kerala home costs, and find where to save." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><text y='20' font-size='20'>⚡</text></svg>" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}" />
+</head>
+<body>
+  <div class="glow glow-a" aria-hidden="true"></div>
+  <div class="glow glow-b" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <a class="brand" href="{{ url_for('dashboard') }}">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z" />
+        </svg>
+      </span>
+      <span class="brand-text">
+        <span class="brand-name">WattWise</span>
+        <span class="brand-sub">Kerala household electricity</span>
+      </span>
+    </a>
+
+    <nav class="nav" aria-label="Main pages">
+      <a href="{{ url_for('dashboard') }}" {% if request.endpoint == 'dashboard' %}class="is-active"{% endif %}>Dashboard</a>
+      <a href="{{ url_for('appliances') }}" {% if request.endpoint in ['appliances', 'new_appliance', 'edit_appliance'] %}class="is-active"{% endif %}>Appliances</a>
+      <a href="{{ url_for('report') }}" {% if request.endpoint == 'report' %}class="is-active"{% endif %}>Bill report</a>
+      <a href="{{ url_for('tariff') }}" {% if request.endpoint == 'tariff' %}class="is-active"{% endif %}>Tariff</a>
+    </nav>
+  </header>
+
+  <main class="page">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="flashes" role="status">
+          {% for category, message in messages %}
+            <p class="flash flash-{{ category }}">{{ message }}</p>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="site-foot">
+    <p>
+      WattWise · a first-year Computer Science project · built with Python and Flask.
+      Rates follow the KSERC tariff order for 1 April 2025 – 31 March 2027
+      (KSEB LT-1A domestic, single phase).
+    </p>
+    <p class="foot-small">
+      Estimates only — check your own bill for the exact amount.
+    </p>
+  </footer>
+
+  <script src="{{ url_for('static', filename='js/site.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Page not found{% endblock %}
+
+{% block content %}
+<section class="empty big">
+  <div class="empty-icon">⚡</div>
+  <h2>That page does not exist</h2>
+  <p>The link may be old, or the appliance may have been deleted.</p>
+  <div class="empty-actions">
+    <a class="btn btn-primary" href="{{ url_for('dashboard') }}">Go to the dashboard</a>
+    <a class="btn btn-ghost" href="{{ url_for('appliances') }}">See the appliances</a>
+  </div>
+</section>
+{% endblock %}
